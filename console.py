@@ -26,6 +26,16 @@ def read_text(prompt):
         print("Поле не может быть пустым.")
 
 
+def read_price():
+    while True:
+        text = input("Цена в рублях: ").strip().replace(",", ".")
+        rubles, _, cents = text.partition(".")
+        if rubles.isdecimal() and len(rubles) <= 12:
+            if not cents or (cents.isdecimal() and len(cents) <= 2):
+                return int(rubles) * 100 + int(cents.ljust(2, "0"))
+        print("Введите неотрицательную цену, например 120 или 120,50.")
+
+
 def money(cents):
     return f"{cents // 100}.{cents % 100:02d} руб."
 
@@ -61,6 +71,11 @@ def read_method():
     for number, method in enumerate(methods, 1):
         print(f"{number}. {method.name}")
     return methods[read_number("Способ доставки: ", 1, len(methods)) - 1]
+
+
+def show_couriers(service):
+    for courier in service.couriers:
+        print(f"{courier.number}. {courier.name}, телефон: {courier.phone}")
 
 
 def show_products(products):
@@ -103,16 +118,17 @@ def add_to_basket(items, name, quantity, price):
 
 def customer_menu(service, catalog):
     while True:
-        print("\n1. Создать заказ\n2. Мои заказы\n3. Изменить способ доставки\n0. Выход")
-        choice = read_number("Ваш выбор: ", 0, 3)
-        if choice == 0:
-            return
+        print("\n1. Создать заказ\n2. Мои заказы\n3. Изменить способ доставки"
+              "\n6. Выход\n0. Сменить роль")
+        choice = read_number("Ваш выбор: ", 0, 6)
         try:
+            if choice == 0 or choice == 6:
+                return choice
             if choice == 1:
                 create_order(service, catalog)
             elif choice == 2:
                 show_orders(service)
-            else:
+            elif choice == 3:
                 order = service.get_order(read_number("Номер заказа: "))
                 method = read_method()
                 address = order.address
@@ -120,5 +136,43 @@ def customer_menu(service, catalog):
                     address = read_text("Адрес доставки: ")
                 service.choose_delivery(order, method, address)
                 show_order(order)
+            else:
+                print("Выберите пункт меню.")
         except (ValueError, sqlite3.Error) as error:
             print(f"Ошибка: {error}")
+
+
+def admin_menu(service, catalog):
+    while True:
+        print("\n1. Добавить товар\n2. Изменить цену\n3. Показать курьеров\n0. Сменить роль")
+        choice = read_number("Ваш выбор: ", 0, 3)
+        try:
+            if choice == 0:
+                return
+            if choice == 1:
+                name = read_text("Название товара: ")
+                weight = read_number("Вес упаковки в граммах: ")
+                catalog.add_product(name, weight, read_price())
+                print("Товар добавлен.")
+            elif choice == 2:
+                show_products(catalog.products())
+                number = read_number("Номер товара: ")
+                catalog.change_price(number, read_price())
+                print("Цена изменена.")
+            elif choice == 3:
+                show_couriers(service)
+        except (ValueError, OverflowError, sqlite3.Error) as error:
+            print(f"Ошибка: {error}")
+
+
+def run_menu(service, catalog):
+    while True:
+        print("\n1. Покупатель\n2. Администратор\n0. Выход")
+        role = read_number("Выберите роль: ", 0, 2)
+        if role == 0:
+            return
+        if role == 1:
+            if customer_menu(service, catalog) == 6:
+                return
+        else:
+            admin_menu(service, catalog)

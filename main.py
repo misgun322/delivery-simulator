@@ -2,7 +2,7 @@ import sqlite3
 from pathlib import Path
 
 from catalog import Catalog
-from console import customer_menu
+from console import run_menu
 from models import Courier
 from order_service import OrderService
 
@@ -16,7 +16,7 @@ def main():
     try:
         database = sqlite3.connect(Path(__file__).with_name("catalog.db"))
         try:
-            customer_menu(OrderService(couriers), Catalog(database))
+            run_menu(OrderService(couriers), Catalog(database))
         finally:
             database.close()
     except sqlite3.Error as error:
