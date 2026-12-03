@@ -137,15 +137,16 @@ def customer_menu(service, catalog):
                 service.choose_delivery(order, method, address)
                 show_order(order)
             else:
-                print("Выберите пункт меню.")
+                print("Этот пункт доступен только администратору.")
         except (ValueError, sqlite3.Error) as error:
             print(f"Ошибка: {error}")
 
 
 def admin_menu(service, catalog):
     while True:
-        print("\n1. Добавить товар\n2. Изменить цену\n3. Показать курьеров\n0. Сменить роль")
-        choice = read_number("Ваш выбор: ", 0, 3)
+        print("\n1. Добавить товар\n2. Изменить цену\n3. Показать курьеров"
+              "\n4. Назначить курьера\n5. Изменить статус\n6. Показать заказы\n0. Сменить роль")
+        choice = read_number("Ваш выбор: ", 0, 6)
         try:
             if choice == 0:
                 return
@@ -161,6 +162,26 @@ def admin_menu(service, catalog):
                 print("Цена изменена.")
             elif choice == 3:
                 show_couriers(service)
+            elif choice == 6:
+                show_orders(service)
+            else:
+                order = service.get_order(read_number("Номер заказа: "))
+                if choice == 4:
+                    if order.method is None or not order.method.needs_courier:
+                        print("Для самовывоза курьер не нужен.")
+                        continue
+                    show_couriers(service)
+                    service.assign_courier(order, read_number("Номер курьера: "))
+                else:
+                    statuses = order.possible_statuses()
+                    if not statuses:
+                        print("Этот статус уже нельзя изменить.")
+                        continue
+                    for number, status in enumerate(statuses, 1):
+                        print(f"{number}. {status}")
+                    number = read_number("Новый статус: ", 1, len(statuses))
+                    order.change_status(statuses[number - 1])
+                show_order(order)
         except (ValueError, OverflowError, sqlite3.Error) as error:
             print(f"Ошибка: {error}")
 
